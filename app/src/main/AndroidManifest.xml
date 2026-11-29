@@ -3,8 +3,17 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-
-        <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+    <uses-permission android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE" />
 
     <application
         android:allowBackup="true"
@@ -12,20 +21,250 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MyApplication">
-        <activity
-            android:name=".MainActivity"
+        android:name="androidx.multidex.MultiDexApplication"
+        android:theme="@style/Theme.SbTelecom"
+        tools:targetApi="31"
+        android:requestLegacyExternalStorage="true"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:usesCleartextTraffic="true">
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
             android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.MyApplication">
+            android:resource="@mipmap/ic_launcher" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:exported="true"
+            android:resource="@color/white" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.FexiloadEasyLab.demotest.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:exported="true"
+                android:resource="@xml/provider_paths" />
+        </provider>
+        <meta-data
+            android:name="com.google.firebase.ml.vision.DEPENDENCIES"
+            android:exported="true"
+            android:value="ocr" />
+
+        <uses-library
+            android:name="org.apache.http.legacy"
+            android:required="false" />
+
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Start"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.view.MainActivityc"
+            android:exported="true"
+            android:label="New Request" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Myprofile"
+            android:exported="true"
+            android:label="My profile" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Twostep"
+            android:exported="true"
+            android:label="Two step" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Addpic"
+            android:exported="true"
+            android:label="Scan Id Card" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Cropm"
+            android:exported="true"
+            android:label="Crop Image" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Billpay"
+            android:exported="true"
+            android:label="Bill pay" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.New_support"
+            android:exported="true"
+            android:label="New Support Tricket" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Tricket_main_read"
+            android:exported="true"
+            android:label="Support Tricket" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Tricket_main"
+            android:exported="true"
+            android:label="Support Tricket" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.RegisterActivity"
+            android:exported="true"
+            android:label="Create Account" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Welcome"
+            android:exported="true"
+            android:label="Service list" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Banktransfer"
+            android:exported="true"
+            android:label="Bank Transfer" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.PinActivity"
+            android:label="Pin Confirm" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Mainlist"
+            android:exported="true"
+            android:label="History" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.News"
+            android:exported="true"
+            android:label="Notice Board" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.web"
+            android:exported="true"
+            android:label="Welcome" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.MainActivity"
+            android:exported="true"
+            android:label="Signin" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.pinver"
+            android:exported="true"
+            android:label="Pin" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.DisplayActivity"
+            android:exported="true"
+            android:label="New Request" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.DisplayActivitya"
+            android:exported="true"
+            android:label="New Request" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Operator"
+            android:exported="true"
+            android:label="Select Operator" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Addres"
+            android:exported="true"
+            android:label="Add reseller" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Myreseller"
+            android:exported="true"
+            android:label="Add reseller" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Signin"
+            android:exported="true"
+            android:label="Signin" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Url"
+            android:exported="true"
+            android:label="Add url" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Develop"
+            android:exported="true"
+            android:label="About us" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.service_a"
+            android:exported="true"
+            android:label="Service us" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Editres"
+            android:exported="true"
+            android:label="Edit" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Payment"
+            android:exported="true"
+            android:label="Payment" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Transfer"
+            android:exported="true"
+            android:label="Transfer" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Smssend"
+            android:exported="true"
+            android:label="Send Sms" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.history_op"
+            android:exported="true"
+            android:label="History" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Password"
+            android:exported="true"
+            android:label="Password Change" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Pinc"
+            android:exported="true"
+            android:label="Pin change" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.mydevice"
+            android:exported="true"
+            android:label="My Device" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.makepay"
+            android:exported="true"
+            android:label="Make payment" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Internet"
+            android:exported="true"
+            android:label="Internet Pakage" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.InternetActivity"
+            android:exported="true"
+            android:label="Internet Pakage" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Payment_type"
+            android:exported="true"
+            android:label="Payment type" />
+        <activity
+            android:name="com.FexiloadEasyLab.demotest.Dlock"
+            android:exported="true"
+            android:label="Device Lock" />
+
+        <receiver
+            android:name="com.FexiloadEasyLab.demotest.FirebaseBroadcastReceiver"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+                <category android:name="com.sbtelecom.mdsabbirdev" />
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name="com.squareup.picasso.PicassoProvider"
+            android:authorities="com.FexiloadEasyLab.demotest.com.squareup.picasso"
+            android:exported="false" />
+        <service
+            android:name="com.google.firebase.components.ComponentDiscoveryService"
+            android:exported="false">
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.ml.vision.VisionRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.auth.FirebaseAuthRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.ml.common.CommonComponentRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.iid.Registrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+        </service>
+
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="com.FexiloadEasyLab.demotest.firebaseinitprovider"
+            android:exported="false"
+            android:initOrder="100" />
+
+
     </application>
 
 </manifest>

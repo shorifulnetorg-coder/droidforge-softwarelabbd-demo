@@ -1,6 +1,0 @@
-{
-  "name": "MyTelecom",
-  "description": "Mobile recharge, special offers, wallet transfers, bill payments, and partner referrals connected to Firebase Firestore.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
