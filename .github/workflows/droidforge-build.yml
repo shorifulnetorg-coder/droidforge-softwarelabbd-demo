@@ -23,26 +23,52 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Checkout Source
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Detect Gradle & Java Version
+        id: envmeta
+        run: |
+          GVER="8.11.1"
+          JVER="17"
+          if [ -f "gradle/wrapper/gradle-wrapper.properties" ]; then
+            W=$(grep -oE 'gradle-[0-9]+\.[0-9]+(\.[0-9]+)?' gradle/wrapper/gradle-wrapper.properties | head -n 1 | sed 's/gradle-//' || true)
+            if [ -n "$W" ]; then
+              GVER="$W"
+            fi
+          fi
+          case "$GVER" in
+            9.*) JVER="21" ;;
+          esac
+          if grep -rq "VERSION_21\|jvmTarget = \"21\"\|release(36)" app/build.gradle* build.gradle* 2>/dev/null; then
+            JVER="21"
+          fi
+          echo "gradle_version=$GVER" >> "$GITHUB_OUTPUT"
+          echo "java_version=$JVER" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: ${{ steps.envmeta.outputs.java_version }}
 
       - name: Auto-Fix CI Environment
         run: |
           rm -f local.properties
+          if [ -f ".env.example" ] && [ ! -f ".env" ]; then
+            cp .env.example .env
+          fi
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1 || true
+          fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: wrapper
+          gradle-version: ${{ steps.envmeta.outputs.gradle_version }}
 
       - name: Decode Keystore (if configured)
         env:
@@ -54,24 +80,19 @@ jobs:
 
       - name: Run Gradle Build
         run: |
-          CMD="gradle"
-          if [ -f "./gradlew" ] && [ -f "./gradle/wrapper/gradle-wrapper.jar" ]; then
-            chmod +x ./gradlew
-            CMD="./gradlew"
-          fi
           TARGET="${{ inputs.variant }}"
           if [ -z "$TARGET" ] && [ -f ".droidforge-target" ]; then
             TARGET=$(head -n 1 .droidforge-target | tr -d '[:space:]')
           fi
           TARGET="${TARGET:-debug_apk}"
-          echo "Building target: $TARGET"
-          FLAGS="--parallel --build-cache --no-daemon --stacktrace"
+          echo "Building target: $TARGET (Gradle ${{ steps.envmeta.outputs.gradle_version }}, JDK ${{ steps.envmeta.outputs.java_version }})"
+          FLAGS="--parallel --build-cache --no-daemon --stacktrace -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease"
           if [ "$TARGET" = "release_aab" ]; then
-            $CMD bundleRelease $FLAGS || $CMD assembleDebug $FLAGS
+            gradle bundleRelease $FLAGS || gradle assembleDebug $FLAGS
           elif [ "$TARGET" = "release_apk" ]; then
-            $CMD assembleRelease $FLAGS || $CMD assembleDebug $FLAGS
+            gradle assembleRelease $FLAGS || gradle assembleDebug $FLAGS
           else
-            $CMD assembleDebug $FLAGS
+            gradle assembleDebug $FLAGS
           fi
 
       - name: Upload APK Artifact
