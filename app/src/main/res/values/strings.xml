@@ -1,8 +1,3 @@
 <resources>
-    <string name="app_name">Nexora Connect</string>
-    <string name="channel_messages_name">Messages</string>
-    <string name="channel_messages_desc">Real-time chat and media notifications</string>
-    <string name="channel_calls_name">Calls</string>
-    <string name="channel_calls_desc">Incoming audio and video call alerts</string>
-    <string name="sign_in_google">Continue with Google</string>
+    <string name="app_name">MyTelecom</string>
 </resources>

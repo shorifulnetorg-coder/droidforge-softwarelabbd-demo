@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/nexora_app_icon"
+        android:drawable="@drawable/ic_launcher_art_1795009093323"
         android:gravity="center" />
 </layer-list>

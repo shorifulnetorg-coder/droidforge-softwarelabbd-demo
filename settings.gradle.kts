@@ -19,10 +19,9 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
-    maven("https://jitpack.io")
   }
 }
 
-rootProject.name = "Nexora Connect"
+rootProject.name = "MyTelecom"
 
 include(":app")

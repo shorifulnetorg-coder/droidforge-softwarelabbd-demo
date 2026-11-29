@@ -3,7 +3,6 @@ import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesS
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
@@ -14,15 +13,11 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.nexoraconnect.k8m4px"
+    applicationId = "com.aistudio.mytelecom.x7k9qm"
     minSdk = 24
     targetSdk = 36
-    versionCode = 5
+    versionCode = 2
     versionName = "1.0"
-
-    val livekitWsUrl = System.getenv("LIVEKIT_WS_URL") ?: ""
-    buildConfigField("String", "LIVEKIT_WS_URL", "\"$livekitWsUrl\"")
-    buildConfigField("String", "FUNCTIONS_REGION", "\"us-central1\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -114,26 +109,18 @@ dependencies {
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
+
   implementation(libs.firebase.auth)
-  implementation(libs.firebase.storage)
-  implementation(libs.firebase.messaging)
-  implementation(libs.firebase.database)
-  implementation(libs.firebase.functions)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
-  implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
-  implementation(libs.androidx.datastore.preferences)
+  // implementation(libs.firebase.appcheck.recaptcha)
+  // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.kotlinx.serialization.json)
-  implementation(libs.livekit.android)
-  implementation(libs.media3.exoplayer)
-  implementation(libs.media3.ui)
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
-  implementation(libs.okhttp)
+  // implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)

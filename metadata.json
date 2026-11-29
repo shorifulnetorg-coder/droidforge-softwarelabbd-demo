@@ -1,6 +1,6 @@
 {
-  "name": "Nexora Connect",
-  "description": "WhatsApp-inspired real-time messaging, media sharing, and WebRTC/LiveKit audio & video calling app with Firebase backend and Admin Panel.",
+  "name": "MyTelecom",
+  "description": "Mobile recharge, special offers, wallet transfers, bill payments, and partner referrals connected to Firebase Firestore.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

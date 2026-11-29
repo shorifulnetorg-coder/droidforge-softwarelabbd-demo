@@ -8,15 +8,9 @@ const fs = require("node:fs");
 
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
-const ALICE_UID = "alice_123";
-const BOB_UID = "bob_456";
-const CHARLIE_UID = "charlie_789";
-
-const SUPER_ADMIN_UID = "super_admin_1";
-const ADMIN_UID = "admin_2";
-const MOD_UID = "mod_3";
-const SUPPORT_UID = "support_4";
-const REVIEWER_UID = "reviewer_5";
+const ALICE_UID = "alice_uid_123";
+const BOB_UID = "bob_uid_456";
+const ADMIN_UID = "admin_uid_789";
 
 const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
@@ -34,377 +28,295 @@ before(async () => {
 });
 
 after(async () => {
-  if (testEnv) {
-    await testEnv.cleanup();
-  }
+  if (testEnv) await testEnv.cleanup();
 });
 
 beforeEach(async () => {
-  if (testEnv) {
-    await testEnv.clearFirestore();
-  }
+  if (testEnv) await testEnv.clearFirestore();
 });
 
-function nowPast() {
-  return new Date(Date.now() - 1000);
-}
+const past = () => new Date(Date.now() - 1000);
 
-test("Unauthenticated requests fail across all collections", async () => {
-  const unauthDb = testEnv.unauthenticatedContext().firestore();
-  await assertFails(unauthDb.collection("users").where("discoverable", "==", true).get());
-  await assertFails(unauthDb.collection("chats").where("memberUids", "array-contains", ALICE_UID).get());
-  await assertFails(unauthDb.collection("calls").where("participantUids", "array-contains", ALICE_UID).get());
-  await assertFails(unauthDb.collection("media_metadata").get());
-  await assertFails(unauthDb.collection("call_recordings").get());
-  await assertFails(unauthDb.collection("audit_logs").get());
-  await assertFails(unauthDb.collection("deletion_logs").get());
-  await assertFails(unauthDb.collection("app_settings").doc("global").get());
+test("Unauthenticated user cannot read or write any collection", async () => {
+  const db = testEnv.unauthenticatedContext().firestore();
+  await assertFails(db.collection("users").doc(ALICE_UID).get());
+  await assertFails(db.collection("operators").where("active", "==", true).get());
+  await assertFails(db.collection("orders").where("userId", "==", ALICE_UID).get());
+  await assertFails(db.collection("deposits").where("userId", "==", ALICE_UID).get());
+  await assertFails(db.collection("settings").doc("app").get());
+  await assertFails(
+    db.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      name: "Unauth",
+      phone: "01700000000",
+      email: "a@b.com",
+      balance: 0,
+      bonus: 0,
+      refCode: "ABC123",
+      refBy: "",
+      blocked: false,
+      createdAt: past(),
+      updatedAt: past(),
+    })
+  );
 });
 
-test("User profile, PII private subcollection isolation, and suspension protection", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const ts = nowPast();
+test("User registration, refCode creation, and profile update succeed with valid payloads", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@example.com",
+    email_verified: true,
+  }).firestore();
 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).set({
       userId: ALICE_UID,
-      displayName: "Alice Nexora",
-      username: "alice_n",
-      bio: "Hey there! Using Nexora Connect.",
-      online: true,
-      discoverable: true,
-      showOnlineStatus: true,
-      showLastSeen: true,
-      readReceiptsEnabled: true,
-      suspended: false,
-      lastSeenAt: ts,
-      createdAt: ts,
-      updatedAt: ts,
+      name: "Alice Rahman",
+      phone: "01711111111",
+      email: "alice@example.com",
+      balance: 0,
+      bonus: 0,
+      refCode: "ALICE1",
+      refBy: "",
+      blocked: false,
+      createdAt: past(),
+      updatedAt: past(),
     })
   );
 
-  // Regular user CANNOT self-unsuspend or modify suspended flag if suspended
-  await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().collection("users").doc(ALICE_UID).update({ suspended: true });
-  });
-  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ suspended: false, updatedAt: nowPast() }));
+  await assertSucceeds(
+    aliceDb.collection("refCodes").doc("ALICE1").set({
+      refCode: "ALICE1",
+      ownerUid: ALICE_UID,
+      createdAt: past(),
+    })
+  );
 
-  // Bob CANNOT read Alice private config
-  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("private").doc("config").get());
-  await assertFails(bobDb.collection("users").doc(ALICE_UID).update({ displayName: "Hacked", updatedAt: nowPast() }));
+  // Valid profile update (name + phone only)
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      name: "Alice K.",
+      phone: "01722222222",
+      updatedAt: past(),
+    })
+  );
+
+  // Reject self-balance tampering
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      balance: 5000,
+      updatedAt: past(),
+    })
+  );
+
+  // Reject ghost field
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      name: "Hacker",
+      isAdmin: true,
+      updatedAt: past(),
+    })
+  );
 });
 
-test("Chats & Messages: non-existent DM get(), member scoping, media_metadata, and auto-delete", async () => {
+test("User cannot self-grant balance on signup or read/write another user's profile", async () => {
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await assertFails(
+    bobDb.collection("users").doc(BOB_UID).set({
+      userId: BOB_UID,
+      name: "Bob",
+      phone: "01800000000",
+      email: "bob@example.com",
+      balance: 1000,
+      bonus: 0,
+      refCode: "BOB123",
+      refBy: "",
+      blocked: false,
+      createdAt: past(),
+      updatedAt: past(),
+    })
+  );
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      name: "Alice",
+      phone: "01711111111",
+      email: "alice@example.com",
+      balance: 100,
+      bonus: 0,
+      refCode: "ALICE1",
+      refBy: "",
+      blocked: false,
+      createdAt: past(),
+      updatedAt: past(),
+    });
+  });
+
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("users").get());
+});
+
+test("Atomic order batch deducts exact total and blocks unbacked orders", async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      name: "Alice",
+      phone: "01711111111",
+      email: "alice@example.com",
+      balance: 200,
+      bonus: 50,
+      refCode: "ALICE1",
+      refBy: "",
+      blocked: false,
+      createdAt: past(),
+      updatedAt: past(),
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const orderRef = aliceDb.collection("orders").doc("order_001");
+  const userRef = aliceDb.collection("users").doc(ALICE_UID);
+
+  // Valid atomic batch: total = 100 (50 bonus + 50 main)
+  const batch = aliceDb.batch();
+  batch.set(orderRef, {
+    userId: ALICE_UID,
+    type: "recharge",
+    sub: "Prepaid",
+    title: "Grameenphone Recharge",
+    operatorName: "Grameenphone",
+    number: "01711111111",
+    amount: 100,
+    fee: 0,
+    total: 100,
+    paidBonus: 50,
+    paidMain: 50,
+    status: "pending",
+    createdAt: past(),
+    updatedAt: past(),
+  });
+  batch.update(userRef, {
+    balance: 150,
+    bonus: 0,
+    lastTx: "order_001",
+    updatedAt: past(),
+  });
+  await assertSucceeds(batch.commit());
+
+  // Standalone order without user deduction must fail
+  await assertFails(
+    aliceDb.collection("orders").doc("order_002").set({
+      userId: ALICE_UID,
+      type: "recharge",
+      title: "Free Recharge",
+      number: "01711111111",
+      amount: 50,
+      fee: 0,
+      total: 50,
+      paidBonus: 0,
+      paidMain: 50,
+      status: "pending",
+      createdAt: past(),
+      updatedAt: past(),
+    })
+  );
+
+  // Filtered query succeeds, unfiltered fails
+  await assertSucceeds(aliceDb.collection("orders").where("userId", "==", ALICE_UID).get());
+  await assertFails(aliceDb.collection("orders").get());
+});
+
+test("Deposits: user can submit pending deposit, cannot self-approve, cannot read Bob's deposits", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID).firestore();
-  const ts = nowPast();
-
-  // Getting a non-existent deterministic DM chat doc must succeed (no PERMISSION_DENIED)
-  await assertSucceeds(aliceDb.collection("chats").doc("dm_alice_123_bob_456").get());
-
-  // Create direct chat
-  await assertSucceeds(
-    aliceDb.collection("chats").doc("dm_alice_123_bob_456").set({
-      chatType: "DIRECT",
-      title: "",
-      createdBy: ALICE_UID,
-      memberUids: [ALICE_UID, BOB_UID],
-      adminUids: [ALICE_UID, BOB_UID],
-      typingUids: [],
-      autoDeleteSeconds: 60,
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
-
-  // Send message + media_metadata
-  await assertSucceeds(
-    aliceDb.collection("chats").doc("dm_alice_123_bob_456").collection("messages").doc("msg_1").set({
-      chatId: "dm_alice_123_bob_456",
-      senderId: ALICE_UID,
-      senderName: "Alice Nexora",
-      memberUids: [ALICE_UID, BOB_UID],
-      messageType: "IMAGE",
-      text: "Photo",
-      mediaUrl: "https://example.com/photo.jpg",
-      mediaName: "photo.jpg",
-      mediaMimeType: "image/jpeg",
-      mediaSizeBytes: 12345,
-      storagePath: "chat_media/dm_alice_123_bob_456/alice_123/photo.jpg",
-      reactions: {},
-      deliveredTo: [ALICE_UID],
-      readBy: [ALICE_UID],
-      deletedForEveryone: false,
-      autoDeleteSeconds: 60,
-      expiresAt: new Date(Date.now() + 60000),
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
 
   await assertSucceeds(
-    aliceDb.collection("media_metadata").doc("media_1").set({
-      chatId: "dm_alice_123_bob_456",
-      messageId: "msg_1",
-      senderId: ALICE_UID,
-      senderName: "Alice Nexora",
-      memberUids: [ALICE_UID, BOB_UID],
-      mediaType: "IMAGE",
-      fileName: "photo.jpg",
-      mimeType: "image/jpeg",
-      sizeBytes: 12345,
-      storagePath: "chat_media/dm_alice_123_bob_456/alice_123/photo.jpg",
-      downloadUrl: "https://example.com/photo.jpg",
-      expiresAt: new Date(Date.now() + 60000),
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
-
-  // Bob can query messages and media_metadata scoped to memberUids
-  await assertSucceeds(
-    bobDb.collection("chats").doc("dm_alice_123_bob_456").collection("messages")
-      .where("memberUids", "array-contains", BOB_UID)
-      .get()
-  );
-  await assertSucceeds(bobDb.collection("media_metadata").where("memberUids", "array-contains", BOB_UID).get());
-
-  // Charlie cannot read chat, messages, or media_metadata
-  await assertFails(charlieDb.collection("chats").doc("dm_alice_123_bob_456").get());
-  await assertFails(charlieDb.collection("media_metadata").doc("media_1").get());
-});
-
-test("Admin RBAC 5 roles: Super Admin, Admin, Moderator, Support, Content Reviewer + Audit Logs", async () => {
-  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
-    email: "shoriful.k.c@gmail.com",
-    email_verified: true,
-    adminRole: "SUPER_ADMIN",
-  }).firestore();
-  const adminDb = testEnv.authenticatedContext(ADMIN_UID, { adminRole: "ADMIN" }).firestore();
-  const modDb = testEnv.authenticatedContext(MOD_UID, { adminRole: "MODERATOR" }).firestore();
-  const supportDb = testEnv.authenticatedContext(SUPPORT_UID, { adminRole: "SUPPORT" }).firestore();
-  const reviewerDb = testEnv.authenticatedContext(REVIEWER_UID, { adminRole: "CONTENT_REVIEWER" }).firestore();
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const ts = nowPast();
-
-  // Seed chat, message, media_metadata, and call_recording
-  await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    const db = ctx.firestore();
-    await db.collection("chats").doc("chat_ab").set({
-      chatType: "DIRECT",
-      title: "",
-      createdBy: ALICE_UID,
-      memberUids: [ALICE_UID, BOB_UID],
-      adminUids: [ALICE_UID, BOB_UID],
-      typingUids: [],
-      autoDeleteSeconds: 0,
-      createdAt: ts,
-      updatedAt: ts,
-    });
-    await db.collection("chats").doc("chat_ab").collection("messages").doc("m1").set({
-      chatId: "chat_ab",
-      senderId: ALICE_UID,
-      senderName: "Alice",
-      memberUids: [ALICE_UID, BOB_UID],
-      messageType: "TEXT",
-      text: "Secret text",
-      reactions: {},
-      deliveredTo: [ALICE_UID],
-      readBy: [ALICE_UID],
-      deletedForEveryone: false,
-      autoDeleteSeconds: 0,
-      createdAt: ts,
-      updatedAt: ts,
-    });
-    await db.collection("call_recordings").doc("rec_1").set({
-      callId: "call_1",
-      callType: "VIDEO",
-      roomName: "nexora_call_1",
-      participantUids: [ALICE_UID, BOB_UID],
-      consentedUids: [ALICE_UID, BOB_UID],
-      storagePath: "recordings/call_1/rec.mp4",
-      durationSeconds: 30,
-      retentionDays: 30,
-      status: "ACTIVE",
-      createdAt: ts,
-      updatedAt: ts,
-    });
-  });
-
-  // 1. SUPER_ADMIN can assign MODERATOR, ADMIN, etc., and update app_settings
-  await assertSucceeds(
-    superAdminDb.collection("admins").doc(MOD_UID).set({
-      uid: MOD_UID,
-      email: "mod@nexora.test",
-      displayName: "Moderator",
-      role: "MODERATOR",
-      active: true,
-      assignedBy: SUPER_ADMIN_UID,
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
-  await assertSucceeds(
-    superAdminDb.collection("app_settings").doc("global").set({
-      registrationEnabled: true,
-      messagingEnabled: true,
-      audioCallingEnabled: true,
-      videoCallingEnabled: true,
-      groupCallingEnabled: true,
-      maxUploadSizeMb: 50,
-      allowedFileTypes: ["image", "video", "audio", "pdf", "document"],
-      defaultAutoDeleteSeconds: 0,
-      recordingEnabled: true,
-      recordingRetentionDays: 30,
-      storageLimitGb: 50,
-      maintenanceMode: false,
-      updatedBy: SUPER_ADMIN_UID,
-      updatedAt: ts,
-    })
-  );
-
-  // 2. ADMIN CANNOT assign SUPER_ADMIN, but CAN assign SUPPORT
-  await assertFails(
-    adminDb.collection("admins").doc("other_uid").set({
-      uid: "other_uid",
-      email: "other@nexora.test",
-      role: "SUPER_ADMIN",
-      active: true,
-      createdAt: ts,
-    })
-  );
-  await assertSucceeds(
-    adminDb.collection("admins").doc(SUPPORT_UID).set({
-      uid: SUPPORT_UID,
-      email: "support@nexora.test",
-      role: "SUPPORT",
-      active: true,
-      createdAt: ts,
-    })
-  );
-
-  // 3. CONTENT_REVIEWER CAN read messages (including collectionGroup) & call recordings, CANNOT modify app_settings or admin roles
-  await assertSucceeds(reviewerDb.collection("chats").doc("chat_ab").collection("messages").get());
-  await assertSucceeds(reviewerDb.collectionGroup("messages").get());
-  await assertSucceeds(reviewerDb.collection("call_recordings").get());
-  await assertFails(reviewerDb.collection("app_settings").doc("global").update({ maintenanceMode: true, updatedAt: nowPast() }));
-  await assertFails(
-    reviewerDb.collection("admins").doc("x").set({
-      uid: "x",
-      email: "x@test.com",
-      role: "SUPPORT",
-      active: true,
-      createdAt: ts,
-    })
-  );
-
-  // 4. MODERATOR CAN read/moderate messages, CANNOT read call_recordings or change app_settings
-  await assertSucceeds(modDb.collection("chats").doc("chat_ab").collection("messages").get());
-  await assertFails(modDb.collection("call_recordings").get());
-  await assertFails(modDb.collection("app_settings").doc("global").update({ maintenanceMode: true, updatedAt: nowPast() }));
-
-  // 5. SUPPORT CANNOT read private messages (direct or collectionGroup) or call_recordings, CAN read users & audit_logs
-  await assertSucceeds(supportDb.collection("users").get());
-  await assertFails(supportDb.collection("chats").doc("chat_ab").collection("messages").get());
-  await assertFails(supportDb.collectionGroup("messages").get());
-  await assertFails(supportDb.collection("call_recordings").get());
-  await assertFails(aliceDb.collectionGroup("messages").get());
-
-  // 6. Audit logs are append-only (no update/delete), deletion_logs is backend-only for writes
-  await assertSucceeds(
-    adminDb.collection("audit_logs").doc("log_1").set({
-      adminUid: ADMIN_UID,
-      adminEmail: "admin@test.com",
-      adminRole: "ADMIN",
-      action: "VIEW_CHAT",
-      targetType: "CHAT",
-      targetId: "chat_ab",
-      reason: "Policy check",
-      result: "SUCCESS",
-      createdAt: ts,
-    })
-  );
-  await assertFails(adminDb.collection("audit_logs").doc("log_1").delete());
-  await assertFails(adminDb.collection("deletion_logs").doc("del_1").set({ itemType: "MESSAGE", itemId: "m1", hadStorageObject: false, deletedAt: ts }));
-  await assertFails(aliceDb.collection("audit_logs").get());
-});
-
-test("App Settings enforcement: registrationEnabled=false and messagingEnabled=false enforced in rules", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
-    email: "shoriful.k.c@gmail.com",
-    email_verified: true,
-    adminRole: "SUPER_ADMIN",
-  }).firestore();
-  const ts = nowPast();
-
-  await assertSucceeds(
-    superAdminDb.collection("app_settings").doc("global").set({
-      registrationEnabled: false,
-      messagingEnabled: false,
-      audioCallingEnabled: true,
-      videoCallingEnabled: true,
-      groupCallingEnabled: true,
-      maxUploadSizeMb: 25,
-      allowedFileTypes: ["image"],
-      defaultAutoDeleteSeconds: 300,
-      recordingEnabled: true,
-      recordingRetentionDays: 30,
-      storageLimitGb: 50,
-      maintenanceMode: false,
-      updatedBy: SUPER_ADMIN_UID,
-      updatedAt: ts,
-    })
-  );
-
-  // New user registration fails when registrationEnabled == false
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).set({
+    aliceDb.collection("deposits").doc("dep_001").set({
       userId: ALICE_UID,
-      displayName: "Alice",
-      username: "alice_1",
-      online: true,
-      discoverable: true,
-      showOnlineStatus: true,
-      showLastSeen: true,
-      readReceiptsEnabled: true,
-      createdAt: ts,
-      updatedAt: ts,
+      amount: 500,
+      method: "bkash",
+      fromNumber: "01711111111",
+      trxId: "TRX123456",
+      status: "pending",
+      createdAt: past(),
+      updatedAt: past(),
     })
   );
 
-  // Even with existing chat, sending messages fails when messagingEnabled == false
-  await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().collection("chats").doc("chat_ab").set({
-      chatType: "DIRECT",
-      title: "",
-      createdBy: ALICE_UID,
-      memberUids: [ALICE_UID, BOB_UID],
-      adminUids: [ALICE_UID, BOB_UID],
-      typingUids: [],
-      autoDeleteSeconds: 0,
-      createdAt: ts,
-      updatedAt: ts,
-    });
-  });
+  // Cannot create already done deposit
+  await assertFails(
+    aliceDb.collection("deposits").doc("dep_002").set({
+      userId: ALICE_UID,
+      amount: 500,
+      method: "bkash",
+      fromNumber: "01711111111",
+      trxId: "TRX999999",
+      status: "done",
+      createdAt: past(),
+      updatedAt: past(),
+    })
+  );
+
+  // Cannot self-approve
+  await assertFails(
+    aliceDb.collection("deposits").doc("dep_001").update({
+      status: "done",
+      updatedAt: past(),
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("deposits").where("userId", "==", ALICE_UID).get());
+  await assertFails(bobDb.collection("deposits").doc("dep_001").get());
+});
+
+test("Admin security: verified admin email succeeds, spoofed unverified email fails", async () => {
+  const spoofDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "shoriful.net.org@gmail.com",
+    email_verified: false,
+  }).firestore();
 
   await assertFails(
-    aliceDb.collection("chats").doc("chat_ab").collection("messages").doc("m_blocked").set({
-      chatId: "chat_ab",
-      senderId: ALICE_UID,
-      senderName: "Alice",
-      memberUids: [ALICE_UID, BOB_UID],
-      messageType: "TEXT",
-      text: "Blocked while messaging disabled",
-      reactions: {},
-      deliveredTo: [ALICE_UID],
-      readBy: [ALICE_UID],
-      deletedForEveryone: false,
-      autoDeleteSeconds: 0,
-      createdAt: ts,
-      updatedAt: ts,
+    spoofDb.collection("settings").doc("app").set({
+      siteName: "Hacked",
+      minDeposit: 50,
+      minRecharge: 10,
+      minSend: 50,
+      minCash: 100,
+      updatedAt: past(),
     })
   );
+
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: "shoriful.net.org@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  await assertSucceeds(
+    adminDb.collection("settings").doc("app").set({
+      siteName: "MyTelecom",
+      tagline: "রিচার্জ • অফার • আর্ন",
+      minDeposit: 50,
+      minRecharge: 10,
+      minSend: 50,
+      minCash: 100,
+      signupBonus: 0,
+      updatedAt: past(),
+    })
+  );
+
+  await assertSucceeds(
+    adminDb.collection("operators").doc("op_gp").set({
+      name: "Grameenphone",
+      shortName: "GP",
+      colorHex: "#0EA5E9",
+      active: true,
+      order: 1,
+      createdAt: past(),
+      updatedAt: past(),
+    })
+  );
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertSucceeds(aliceDb.collection("operators").where("active", "==", true).get());
+  await assertFails(aliceDb.collection("operators").get());
 });

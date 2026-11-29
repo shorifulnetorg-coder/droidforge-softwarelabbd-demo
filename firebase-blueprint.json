@@ -1,290 +1,260 @@
 {
   "entities": {
-    "AdminUser": {
-      "title": "AdminUser",
-      "description": "Authorized Nexora Connect administrator with role-based permissions.",
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global telecom application settings, payment numbers, fees, limits, and support links.",
       "type": "object",
       "properties": {
-        "uid": { "type": "string" },
-        "email": { "type": "string" },
-        "displayName": { "type": "string" },
-        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "MODERATOR", "SUPPORT", "CONTENT_REVIEWER"] },
-        "active": { "type": "boolean" },
-        "assignedBy": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "siteName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "noticeText": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "secondaryColor": { "type": "string" },
+        "minDeposit": { "type": "number" },
+        "minRecharge": { "type": "number" },
+        "minSend": { "type": "number" },
+        "minCash": { "type": "number" },
+        "sendFeePercent": { "type": "number" },
+        "sendFeeMin": { "type": "number" },
+        "cashFeePercent": { "type": "number" },
+        "cashFeeMin": { "type": "number" },
+        "signupBonus": { "type": "number" },
+        "refCommissionPercent": { "type": "number" },
+        "payBkash": { "type": "string" },
+        "payNagad": { "type": "string" },
+        "payRocket": { "type": "string" },
+        "payBank": { "type": "string" },
+        "linkFacebook": { "type": "string" },
+        "linkWebsite": { "type": "string" },
+        "linkAgent": { "type": "string" },
+        "linkTelegram": { "type": "string" },
+        "linkWhatsapp": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "supportText": { "type": "string" },
+        "maintenance": { "type": "boolean" },
+        "maintenanceMsg": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
       },
-      "required": ["uid", "email", "role", "active", "createdAt"]
+      "required": ["siteName", "minDeposit", "minRecharge", "minSend", "minCash", "updatedAt"]
     },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Public directory profile of a Nexora Connect user (no PII).",
+      "description": "Authenticated user wallet balance, bonus, referral code, and profile info.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "displayName": { "type": "string" },
-        "username": { "type": "string" },
-        "bio": { "type": "string" },
-        "avatarUrl": { "type": "string" },
-        "online": { "type": "boolean" },
-        "discoverable": { "type": "boolean" },
-        "showOnlineStatus": { "type": "boolean" },
-        "showLastSeen": { "type": "boolean" },
-        "readReceiptsEnabled": { "type": "boolean" },
-        "suspended": { "type": "boolean" },
-        "suspendedReason": { "type": "string" },
-        "lastSeenAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "displayName", "username", "online", "discoverable", "showOnlineStatus", "showLastSeen", "readReceiptsEnabled", "createdAt", "updatedAt"]
-    },
-    "UserPrivateSettings": {
-      "title": "UserPrivateSettings",
-      "description": "Private user settings, PII, blocked users, and notification tokens.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
         "email": { "type": "string" },
-        "fcmToken": { "type": "string" },
-        "blockedUids": { "type": "array" },
-        "defaultAutoDeleteSeconds": { "type": "integer" },
-        "preferredCallQuality": { "type": "string", "enum": ["AUTO", "HD_720P", "FHD_1080P", "UHD_4K"] },
-        "notificationsEnabled": { "type": "boolean" },
-        "autoDownloadMedia": { "type": "boolean" },
-        "darkMode": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "balance": { "type": "number" },
+        "bonus": { "type": "number" },
+        "refCode": { "type": "string" },
+        "refBy": { "type": "string" },
+        "blocked": { "type": "boolean" },
+        "lastTx": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
       },
-      "required": ["userId", "blockedUids", "defaultAutoDeleteSeconds", "preferredCallQuality", "notificationsEnabled", "autoDownloadMedia", "darkMode", "createdAt", "updatedAt"]
+      "required": ["userId", "name", "phone", "email", "balance", "bonus", "refCode", "refBy", "blocked", "createdAt", "updatedAt"]
     },
-    "ChatThread": {
-      "title": "ChatThread",
-      "description": "1-to-1 or Group chat metadata, participants, typing state, and auto-delete timer.",
+    "RefCodeEntry": {
+      "title": "RefCodeEntry",
+      "description": "Lookup index mapping a user's referral code to their UID without exposing user PII.",
       "type": "object",
       "properties": {
-        "chatType": { "type": "string", "enum": ["DIRECT", "GROUP"] },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "avatarUrl": { "type": "string" },
-        "createdBy": { "type": "string" },
-        "memberUids": { "type": "array" },
-        "adminUids": { "type": "array" },
-        "typingUids": { "type": "array" },
-        "autoDeleteSeconds": { "type": "integer" },
-        "lastMessageText": { "type": "string" },
-        "lastMessageType": { "type": "string" },
-        "lastMessageSenderId": { "type": "string" },
-        "lastMessageAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["chatType", "title", "createdBy", "memberUids", "adminUids", "typingUids", "autoDeleteSeconds", "createdAt", "updatedAt"]
-    },
-    "ChatMessage": {
-      "title": "ChatMessage",
-      "description": "Message inside a chat thread with denormalized memberUids, reactions, receipts, and backend expiration.",
-      "type": "object",
-      "properties": {
-        "chatId": { "type": "string" },
-        "senderId": { "type": "string" },
-        "senderName": { "type": "string" },
-        "senderAvatar": { "type": "string" },
-        "memberUids": { "type": "array" },
-        "messageType": { "type": "string", "enum": ["TEXT", "EMOJI", "STICKER", "IMAGE", "VIDEO", "AUDIO", "VOICE", "DOCUMENT", "SYSTEM"] },
-        "text": { "type": "string" },
-        "mediaUrl": { "type": "string" },
-        "mediaName": { "type": "string" },
-        "mediaMimeType": { "type": "string" },
-        "mediaSizeBytes": { "type": "integer" },
-        "mediaDurationMs": { "type": "integer" },
-        "storagePath": { "type": "string" },
-        "replyToMessageId": { "type": "string" },
-        "replyToPreview": { "type": "string" },
-        "replyToSenderName": { "type": "string" },
-        "forwardedFrom": { "type": "string" },
-        "reactions": { "type": "object" },
-        "deliveredTo": { "type": "array" },
-        "readBy": { "type": "array" },
-        "deletedForEveryone": { "type": "boolean" },
-        "autoDeleteSeconds": { "type": "integer" },
-        "expiresAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["chatId", "senderId", "senderName", "memberUids", "messageType", "text", "reactions", "deliveredTo", "readBy", "deletedForEveryone", "autoDeleteSeconds", "createdAt", "updatedAt"]
-    },
-    "MediaMetadata": {
-      "title": "MediaMetadata",
-      "description": "Indexed metadata for uploaded images, videos, audio, voice notes, and documents.",
-      "type": "object",
-      "properties": {
-        "chatId": { "type": "string" },
-        "messageId": { "type": "string" },
-        "senderId": { "type": "string" },
-        "senderName": { "type": "string" },
-        "memberUids": { "type": "array" },
-        "mediaType": { "type": "string", "enum": ["IMAGE", "VIDEO", "AUDIO", "VOICE", "DOCUMENT"] },
-        "fileName": { "type": "string" },
-        "mimeType": { "type": "string" },
-        "sizeBytes": { "type": "integer" },
-        "durationMs": { "type": "integer" },
-        "storagePath": { "type": "string" },
-        "downloadUrl": { "type": "string" },
-        "expiresAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["chatId", "senderId", "senderName", "memberUids", "mediaType", "fileName", "mimeType", "sizeBytes", "storagePath", "downloadUrl", "createdAt", "updatedAt"]
-    },
-    "CallSession": {
-      "title": "CallSession",
-      "description": "WebRTC / LiveKit call signaling, quality settings, and consent-based recording state.",
-      "type": "object",
-      "properties": {
-        "chatId": { "type": "string" },
-        "callType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
-        "groupCall": { "type": "boolean" },
-        "roomName": { "type": "string" },
-        "callerId": { "type": "string" },
-        "callerName": { "type": "string" },
-        "callerAvatar": { "type": "string" },
-        "participantUids": { "type": "array" },
-        "joinedUids": { "type": "array" },
-        "status": { "type": "string", "enum": ["RINGING", "ACTIVE", "ENDED", "REJECTED", "MISSED"] },
-        "qualityPreset": { "type": "string", "enum": ["AUTO", "HD_720P", "FHD_1080P", "UHD_4K"] },
-        "recordingRequestedBy": { "type": "string" },
-        "recordingConsent": { "type": "object" },
-        "recordingStatus": { "type": "string", "enum": ["NONE", "PENDING_CONSENT", "RECORDING", "STOPPED"] },
-        "egressId": { "type": "string" },
-        "durationSeconds": { "type": "integer" },
-        "startedAt": { "type": "string", "format": "date-time" },
-        "endedAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["chatId", "callType", "groupCall", "roomName", "callerId", "callerName", "participantUids", "joinedUids", "status", "qualityPreset", "recordingConsent", "recordingStatus", "durationSeconds", "createdAt", "updatedAt"]
-    },
-    "CallRecording": {
-      "title": "CallRecording",
-      "description": "Consent-verified call recording metadata for authorized Admin playback and retention.",
-      "type": "object",
-      "properties": {
-        "callId": { "type": "string" },
-        "callType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
-        "roomName": { "type": "string" },
-        "participantUids": { "type": "array" },
-        "consentedUids": { "type": "array" },
-        "storagePath": { "type": "string" },
-        "playbackUrl": { "type": "string" },
-        "durationSeconds": { "type": "integer" },
-        "retentionDays": { "type": "integer" },
-        "expiresAt": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["ACTIVE", "DELETED"] },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["callId", "roomName", "participantUids", "consentedUids", "storagePath", "durationSeconds", "retentionDays", "status", "createdAt", "updatedAt"]
-    },
-    "GlobalAppSettings": {
-      "title": "GlobalAppSettings",
-      "description": "System-wide administrative settings enforced by backend and user application.",
-      "type": "object",
-      "properties": {
-        "registrationEnabled": { "type": "boolean" },
-        "messagingEnabled": { "type": "boolean" },
-        "audioCallingEnabled": { "type": "boolean" },
-        "videoCallingEnabled": { "type": "boolean" },
-        "groupCallingEnabled": { "type": "boolean" },
-        "maxUploadSizeMb": { "type": "integer" },
-        "allowedFileTypes": { "type": "array" },
-        "defaultAutoDeleteSeconds": { "type": "integer" },
-        "recordingEnabled": { "type": "boolean" },
-        "recordingRetentionDays": { "type": "integer" },
-        "storageLimitGb": { "type": "integer" },
-        "maintenanceMode": { "type": "boolean" },
-        "updatedBy": { "type": "string" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["registrationEnabled", "messagingEnabled", "audioCallingEnabled", "videoCallingEnabled", "groupCallingEnabled", "maxUploadSizeMb", "allowedFileTypes", "defaultAutoDeleteSeconds", "recordingEnabled", "recordingRetentionDays", "storageLimitGb", "maintenanceMode", "updatedAt"]
-    },
-    "AuditLog": {
-      "title": "AuditLog",
-      "description": "Immutable Admin action and content access audit trail.",
-      "type": "object",
-      "properties": {
-        "adminUid": { "type": "string" },
-        "adminEmail": { "type": "string" },
-        "adminRole": { "type": "string" },
-        "action": { "type": "string" },
-        "targetType": { "type": "string" },
-        "targetId": { "type": "string" },
-        "reason": { "type": "string" },
-        "result": { "type": "string", "enum": ["SUCCESS", "DENIED"] },
-        "details": { "type": "string" },
+        "refCode": { "type": "string" },
+        "ownerUid": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["adminUid", "adminRole", "action", "targetType", "targetId", "result", "createdAt"]
+      "required": ["refCode", "ownerUid", "createdAt"]
     },
-    "DeletionLog": {
-      "title": "DeletionLog",
-      "description": "Non-content deletion audit metadata for expired messages and recordings.",
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Referral attribution record connecting referrer and referred user.",
       "type": "object",
       "properties": {
-        "itemType": { "type": "string", "enum": ["MESSAGE", "MEDIA", "CALL_RECORDING"] },
-        "itemId": { "type": "string" },
-        "chatId": { "type": "string" },
-        "hadStorageObject": { "type": "boolean" },
-        "expiredAt": { "type": "string", "format": "date-time" },
-        "deletedAt": { "type": "string", "format": "date-time" }
+        "referrerUserId": { "type": "string" },
+        "referrerCode": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "name": { "type": "string" },
+        "maskedPhone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["itemType", "itemId", "hadStorageObject", "deletedAt"]
+      "required": ["referrerUserId", "referrerCode", "referredUserId", "name", "maskedPhone", "createdAt"]
+    },
+    "TelecomOperator": {
+      "title": "TelecomOperator",
+      "description": "Telecom operator catalog entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "shortName": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "appLink": { "type": "string" },
+        "active": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "active", "order", "createdAt", "updatedAt"]
+    },
+    "TelecomOffer": {
+      "title": "TelecomOffer",
+      "description": "Special recharge/internet/minute/bundle offer for an operator.",
+      "type": "object",
+      "properties": {
+        "operatorId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["internet", "minute", "bundle"] },
+        "validityLabel": { "type": "string" },
+        "price": { "type": "number" },
+        "regularPrice": { "type": "number" },
+        "tag": { "type": "string" },
+        "note": { "type": "string" },
+        "active": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["operatorId", "title", "category", "price", "active", "order", "createdAt", "updatedAt"]
+    },
+    "PromoBanner": {
+      "title": "PromoBanner",
+      "description": "Home screen promotional banner slider item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "buttonText": { "type": "string" },
+        "bg1": { "type": "string" },
+        "bg2": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "linkType": { "type": "string" },
+        "linkValue": { "type": "string" },
+        "active": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "active", "order", "createdAt"]
+    },
+    "BonusCampaign": {
+      "title": "BonusCampaign",
+      "description": "Cashback or deposit bonus campaign.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["deposit", "recharge"] },
+        "valueType": { "type": "string", "enum": ["percent", "fixed"] },
+        "value": { "type": "number" },
+        "minAmount": { "type": "number" },
+        "maxBonus": { "type": "number" },
+        "method": { "type": "string" },
+        "operatorId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "valueType", "value", "active", "createdAt"]
+    },
+    "TelecomOrder": {
+      "title": "TelecomOrder",
+      "description": "User order for recharge, special offer, send money, cash out, or bill/game/gift service.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["recharge", "offer", "sendmoney", "cashout", "service"] },
+        "sub": { "type": "string" },
+        "title": { "type": "string" },
+        "operatorName": { "type": "string" },
+        "number": { "type": "string" },
+        "method": { "type": "string" },
+        "note": { "type": "string" },
+        "offerId": { "type": "string" },
+        "amount": { "type": "number" },
+        "fee": { "type": "number" },
+        "total": { "type": "number" },
+        "paidBonus": { "type": "number" },
+        "paidMain": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "done", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "number", "amount", "fee", "total", "paidBonus", "paidMain", "status", "createdAt", "updatedAt"]
+    },
+    "WalletDeposit": {
+      "title": "WalletDeposit",
+      "description": "User add-money request with mobile banking TrxID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["bkash", "nagad", "rocket", "bank"] },
+        "fromNumber": { "type": "string" },
+        "trxId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "done", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "method", "fromNumber", "trxId", "status", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Wallet credit/debit ledger record (bonus, refund, referral, adjust, cashback).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["bonus", "refund", "referral", "adjust", "cashback"] },
+        "amount": { "type": "number" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amount", "note", "createdAt"]
     }
   },
   "firestore": {
-    "/admins/{adminUid}": {
-      "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Authorized admin records with role-based permissions."
-    },
-    "/app_settings/{docId}": {
-      "schema": { "$ref": "#/entities/GlobalAppSettings" },
-      "description": "Global Admin settings enforced across backend and user app."
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global application configuration document (settings/app)."
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Public directory user profiles."
+      "description": "User wallet profiles keyed by Firebase Auth UID."
     },
-    "/users/{userId}/private/{docId}": {
-      "schema": { "$ref": "#/entities/UserPrivateSettings" },
-      "description": "Private PII, blocked users, FCM token, and user settings."
+    "/refCodes/{refCode}": {
+      "schema": { "$ref": "#/entities/RefCodeEntry" },
+      "description": "Referral code lookup mapping to owner UID."
     },
-    "/chats/{chatId}": {
-      "schema": { "$ref": "#/entities/ChatThread" },
-      "description": "Direct and group chat metadata."
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referral records tracking invited users."
     },
-    "/chats/{chatId}/messages/{messageId}": {
-      "schema": { "$ref": "#/entities/ChatMessage" },
-      "description": "Chat messages with denormalized memberUids and optional expiration."
+    "/operators/{operatorId}": {
+      "schema": { "$ref": "#/entities/TelecomOperator" },
+      "description": "Active telecom operators."
     },
-    "/media_metadata/{mediaId}": {
-      "schema": { "$ref": "#/entities/MediaMetadata" },
-      "description": "Searchable media metadata for Storage files."
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/TelecomOffer" },
+      "description": "Special telecom offer packs."
     },
-    "/calls/{callId}": {
-      "schema": { "$ref": "#/entities/CallSession" },
-      "description": "Call signaling and consent-based recording state."
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/PromoBanner" },
+      "description": "Home promotional banner slides."
     },
-    "/call_recordings/{recordingId}": {
-      "schema": { "$ref": "#/entities/CallRecording" },
-      "description": "Call recording audit & admin playback records."
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/BonusCampaign" },
+      "description": "Cashback and deposit bonus campaigns."
     },
-    "/audit_logs/{logId}": {
-      "schema": { "$ref": "#/entities/AuditLog" },
-      "description": "Immutable admin security & access audit logs."
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/TelecomOrder" },
+      "description": "User telecom and wallet service orders."
     },
-    "/deletion_logs/{logId}": {
-      "schema": { "$ref": "#/entities/DeletionLog" },
-      "description": "Non-content expiration deletion metadata."
+    "/deposits/{depositId}": {
+      "schema": { "$ref": "#/entities/WalletDeposit" },
+      "description": "User wallet deposit requests."
+    },
+    "/ledger/{ledgerId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Wallet ledger entries for bonuses, refunds, and commissions."
     }
   }
 }

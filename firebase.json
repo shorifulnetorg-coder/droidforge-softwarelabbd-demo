@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-nexoraco-94a81f0e-4e1d-4a00-accd-7fc6d2a39e1c",
+      "database": "ai-studio-android-myteleco-683a476f-9ce3-472e-92cf-838fadc8ad94",
       "rules": "firestore.rules"
     }
   ],
