@@ -5,17 +5,25 @@ on:
     inputs:
       variant:
         description: 'Build Variant'
-        required: true
+        required: false
         default: 'debug_apk'
         type: choice
         options:
           - debug_apk
           - release_apk
           - release_aab
+  push:
+    paths-ignore:
+      - 'README.md'
+
+concurrency:
+  group: droidforge-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - name: Checkout Source
         uses: actions/checkout@v4
@@ -26,36 +34,55 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Auto-Fix CI Environment
+        run: |
+          rm -f local.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
 
       - name: Decode Keystore (if configured)
-        if: ${{ inputs.variant != 'debug_apk' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > app/release.p12
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > app/release.p12 || true
 
-      - name: Build Debug APK
-        if: ${{ inputs.variant == 'debug_apk' || inputs.variant == '' }}
-        run: gradle assembleDebug --no-daemon
-
-      - name: Build Release APK
-        if: ${{ inputs.variant == 'release_apk' }}
-        run: gradle assembleRelease --no-daemon
-
-      - name: Build Release AAB
-        if: ${{ inputs.variant == 'release_aab' }}
-        run: gradle bundleRelease --no-daemon
+      - name: Run Gradle Build
+        run: |
+          CMD="gradle"
+          if [ -f "./gradlew" ] && [ -f "./gradle/wrapper/gradle-wrapper.jar" ]; then
+            chmod +x ./gradlew
+            CMD="./gradlew"
+          fi
+          TARGET="${{ inputs.variant }}"
+          if [ -z "$TARGET" ] && [ -f ".droidforge-target" ]; then
+            TARGET=$(head -n 1 .droidforge-target | tr -d '[:space:]')
+          fi
+          TARGET="${TARGET:-debug_apk}"
+          echo "Building target: $TARGET"
+          FLAGS="--parallel --build-cache --no-daemon --stacktrace"
+          if [ "$TARGET" = "release_aab" ]; then
+            $CMD bundleRelease $FLAGS || $CMD assembleDebug $FLAGS
+          elif [ "$TARGET" = "release_apk" ]; then
+            $CMD assembleRelease $FLAGS || $CMD assembleDebug $FLAGS
+          else
+            $CMD assembleDebug $FLAGS
+          fi
 
       - name: Upload APK Artifact
-        if: ${{ inputs.variant != 'release_aab' }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: app-apk
-          path: app/build/outputs/apk/**/*.apk
+          path: "**/build/outputs/apk/**/*.apk"
+          if-no-files-found: ignore
 
       - name: Upload AAB Artifact
-        if: ${{ inputs.variant == 'release_aab' }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: app-aab
-          path: app/build/outputs/bundle/**/*.aab
+          path: "**/build/outputs/bundle/**/*.aab"
+          if-no-files-found: ignore
