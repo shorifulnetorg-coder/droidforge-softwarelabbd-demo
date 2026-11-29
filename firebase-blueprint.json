@@ -1,0 +1,290 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Nexora Connect administrator with role-based permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "MODERATOR", "SUPPORT", "CONTENT_REVIEWER"] },
+        "active": { "type": "boolean" },
+        "assignedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "active", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public directory profile of a Nexora Connect user (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "online": { "type": "boolean" },
+        "discoverable": { "type": "boolean" },
+        "showOnlineStatus": { "type": "boolean" },
+        "showLastSeen": { "type": "boolean" },
+        "readReceiptsEnabled": { "type": "boolean" },
+        "suspended": { "type": "boolean" },
+        "suspendedReason": { "type": "string" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "username", "online", "discoverable", "showOnlineStatus", "showLastSeen", "readReceiptsEnabled", "createdAt", "updatedAt"]
+    },
+    "UserPrivateSettings": {
+      "title": "UserPrivateSettings",
+      "description": "Private user settings, PII, blocked users, and notification tokens.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "blockedUids": { "type": "array" },
+        "defaultAutoDeleteSeconds": { "type": "integer" },
+        "preferredCallQuality": { "type": "string", "enum": ["AUTO", "HD_720P", "FHD_1080P", "UHD_4K"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "autoDownloadMedia": { "type": "boolean" },
+        "darkMode": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "blockedUids", "defaultAutoDeleteSeconds", "preferredCallQuality", "notificationsEnabled", "autoDownloadMedia", "darkMode", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "1-to-1 or Group chat metadata, participants, typing state, and auto-delete timer.",
+      "type": "object",
+      "properties": {
+        "chatType": { "type": "string", "enum": ["DIRECT", "GROUP"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "adminUids": { "type": "array" },
+        "typingUids": { "type": "array" },
+        "autoDeleteSeconds": { "type": "integer" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageType": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatType", "title", "createdBy", "memberUids", "adminUids", "typingUids", "autoDeleteSeconds", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a chat thread with denormalized memberUids, reactions, receipts, and backend expiration.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderAvatar": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "messageType": { "type": "string", "enum": ["TEXT", "EMOJI", "STICKER", "IMAGE", "VIDEO", "AUDIO", "VOICE", "DOCUMENT", "SYSTEM"] },
+        "text": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "mediaName": { "type": "string" },
+        "mediaMimeType": { "type": "string" },
+        "mediaSizeBytes": { "type": "integer" },
+        "mediaDurationMs": { "type": "integer" },
+        "storagePath": { "type": "string" },
+        "replyToMessageId": { "type": "string" },
+        "replyToPreview": { "type": "string" },
+        "replyToSenderName": { "type": "string" },
+        "forwardedFrom": { "type": "string" },
+        "reactions": { "type": "object" },
+        "deliveredTo": { "type": "array" },
+        "readBy": { "type": "array" },
+        "deletedForEveryone": { "type": "boolean" },
+        "autoDeleteSeconds": { "type": "integer" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderId", "senderName", "memberUids", "messageType", "text", "reactions", "deliveredTo", "readBy", "deletedForEveryone", "autoDeleteSeconds", "createdAt", "updatedAt"]
+    },
+    "MediaMetadata": {
+      "title": "MediaMetadata",
+      "description": "Indexed metadata for uploaded images, videos, audio, voice notes, and documents.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "messageId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "mediaType": { "type": "string", "enum": ["IMAGE", "VIDEO", "AUDIO", "VOICE", "DOCUMENT"] },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "storagePath": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderId", "senderName", "memberUids", "mediaType", "fileName", "mimeType", "sizeBytes", "storagePath", "downloadUrl", "createdAt", "updatedAt"]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "WebRTC / LiveKit call signaling, quality settings, and consent-based recording state.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "callType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "groupCall": { "type": "boolean" },
+        "roomName": { "type": "string" },
+        "callerId": { "type": "string" },
+        "callerName": { "type": "string" },
+        "callerAvatar": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "joinedUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["RINGING", "ACTIVE", "ENDED", "REJECTED", "MISSED"] },
+        "qualityPreset": { "type": "string", "enum": ["AUTO", "HD_720P", "FHD_1080P", "UHD_4K"] },
+        "recordingRequestedBy": { "type": "string" },
+        "recordingConsent": { "type": "object" },
+        "recordingStatus": { "type": "string", "enum": ["NONE", "PENDING_CONSENT", "RECORDING", "STOPPED"] },
+        "egressId": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "callType", "groupCall", "roomName", "callerId", "callerName", "participantUids", "joinedUids", "status", "qualityPreset", "recordingConsent", "recordingStatus", "durationSeconds", "createdAt", "updatedAt"]
+    },
+    "CallRecording": {
+      "title": "CallRecording",
+      "description": "Consent-verified call recording metadata for authorized Admin playback and retention.",
+      "type": "object",
+      "properties": {
+        "callId": { "type": "string" },
+        "callType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "roomName": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "consentedUids": { "type": "array" },
+        "storagePath": { "type": "string" },
+        "playbackUrl": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "retentionDays": { "type": "integer" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["ACTIVE", "DELETED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["callId", "roomName", "participantUids", "consentedUids", "storagePath", "durationSeconds", "retentionDays", "status", "createdAt", "updatedAt"]
+    },
+    "GlobalAppSettings": {
+      "title": "GlobalAppSettings",
+      "description": "System-wide administrative settings enforced by backend and user application.",
+      "type": "object",
+      "properties": {
+        "registrationEnabled": { "type": "boolean" },
+        "messagingEnabled": { "type": "boolean" },
+        "audioCallingEnabled": { "type": "boolean" },
+        "videoCallingEnabled": { "type": "boolean" },
+        "groupCallingEnabled": { "type": "boolean" },
+        "maxUploadSizeMb": { "type": "integer" },
+        "allowedFileTypes": { "type": "array" },
+        "defaultAutoDeleteSeconds": { "type": "integer" },
+        "recordingEnabled": { "type": "boolean" },
+        "recordingRetentionDays": { "type": "integer" },
+        "storageLimitGb": { "type": "integer" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["registrationEnabled", "messagingEnabled", "audioCallingEnabled", "videoCallingEnabled", "groupCallingEnabled", "maxUploadSizeMb", "allowedFileTypes", "defaultAutoDeleteSeconds", "recordingEnabled", "recordingRetentionDays", "storageLimitGb", "maintenanceMode", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable Admin action and content access audit trail.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "adminRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "result": { "type": "string", "enum": ["SUCCESS", "DENIED"] },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminRole", "action", "targetType", "targetId", "result", "createdAt"]
+    },
+    "DeletionLog": {
+      "title": "DeletionLog",
+      "description": "Non-content deletion audit metadata for expired messages and recordings.",
+      "type": "object",
+      "properties": {
+        "itemType": { "type": "string", "enum": ["MESSAGE", "MEDIA", "CALL_RECORDING"] },
+        "itemId": { "type": "string" },
+        "chatId": { "type": "string" },
+        "hadStorageObject": { "type": "boolean" },
+        "expiredAt": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemType", "itemId", "hadStorageObject", "deletedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin records with role-based permissions."
+    },
+    "/app_settings/{docId}": {
+      "schema": { "$ref": "#/entities/GlobalAppSettings" },
+      "description": "Global Admin settings enforced across backend and user app."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public directory user profiles."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateSettings" },
+      "description": "Private PII, blocked users, FCM token, and user settings."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Direct and group chat metadata."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Chat messages with denormalized memberUids and optional expiration."
+    },
+    "/media_metadata/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaMetadata" },
+      "description": "Searchable media metadata for Storage files."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "Call signaling and consent-based recording state."
+    },
+    "/call_recordings/{recordingId}": {
+      "schema": { "$ref": "#/entities/CallRecording" },
+      "description": "Call recording audit & admin playback records."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin security & access audit logs."
+    },
+    "/deletion_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DeletionLog" },
+      "description": "Non-content expiration deletion metadata."
+    }
+  }
+}

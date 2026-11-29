@@ -1,0 +1,67 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPrimarySuperAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'shoriful.k.c@gmail.com';
+    }
+
+    function hasAdminRole(allowedRoles) {
+      return isPrimarySuperAdmin() ||
+        (isSignedIn() && request.auth.token.adminRole in allowedRoles);
+    }
+
+    function canAccessChatMedia() {
+      return hasAdminRole(['SUPER_ADMIN', 'ADMIN', 'MODERATOR', 'CONTENT_REVIEWER']);
+    }
+
+    function canAccessRecordings() {
+      return hasAdminRole(['SUPER_ADMIN', 'ADMIN', 'CONTENT_REVIEWER']);
+    }
+
+    // User profile avatars: owner can write up to 10MB image, signed-in users can read
+    match /avatars/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId
+                   && request.resource.size <= 10 * 1024 * 1024
+                   && (
+                     request.resource.contentType == null ||
+                     request.resource.contentType.matches('image/.*') ||
+                     request.resource.contentType == 'application/octet-stream'
+                   );
+      allow delete: if canAccessChatMedia() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // Chat media (images, videos, audio, voice notes, PDFs, documents)
+    // Restricted to sender, chat members recorded in custom metadata, or content-authorized Admins
+    match /chat_media/{chatId}/{senderId}/{fileName} {
+      allow read: if canAccessChatMedia() || (
+        isSignedIn() && (
+          request.auth.uid == senderId ||
+          (
+            resource != null &&
+            resource.metadata != null &&
+            resource.metadata.memberUids != null &&
+            resource.metadata.memberUids.matches('.*(^|,)' + request.auth.uid + '(,|$).*')
+          )
+        )
+      );
+      allow write: if isSignedIn()
+                   && request.auth.uid == senderId
+                   && request.resource.size <= 500 * 1024 * 1024;
+      allow delete: if canAccessChatMedia() || (isSignedIn() && request.auth.uid == senderId);
+    }
+
+    // Consent-based call recordings (written by LiveKit Egress / Cloud Functions; playback/delete only by authorized Admins)
+    match /recordings/{callId}/{fileName} {
+      allow read: if canAccessRecordings();
+      allow write: if false; // Backend / LiveKit Egress only
+      allow delete: if canAccessRecordings();
+    }
+  }
+}

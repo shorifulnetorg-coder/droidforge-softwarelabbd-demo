@@ -1,0 +1,6 @@
+{
+  "name": "Nexora Connect",
+  "description": "WhatsApp-inspired real-time messaging, media sharing, and WebRTC/LiveKit audio & video calling app with Firebase backend and Admin Panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
