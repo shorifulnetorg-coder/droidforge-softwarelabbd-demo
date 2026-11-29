@@ -60,8 +60,15 @@ jobs:
           if [ -f ".env.example" ] && [ ! -f ".env" ]; then
             cp .env.example .env
           fi
+          if [ ! -f "debug.keystore" ] && [ -f "debug.keystore.base64" ]; then
+            base64 --decode debug.keystore.base64 > debug.keystore 2>/dev/null || true
+          fi
           if [ ! -f "debug.keystore" ]; then
             keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1 || true
+          fi
+          if [ -f "debug.keystore" ]; then
+            mkdir -p "$HOME/.android"
+            cp debug.keystore "$HOME/.android/debug.keystore"
           fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
@@ -94,6 +101,66 @@ jobs:
           else
             gradle assembleDebug $FLAGS
           fi
+
+      - name: ZipAlign & Sign Installable APK
+        env:
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$BUILD_TOOLS" ]; then
+            echo "Warning: Android build-tools not found"
+            exit 0
+          fi
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+
+          SIGN_KS=""
+          SIGN_ALIAS="androiddebugkey"
+          SIGN_PASS="android"
+          if [ -f "app/release.p12" ] && [ -s "app/release.p12" ]; then
+            SIGN_KS="app/release.p12"
+            SIGN_ALIAS="${KS_ALIAS:-upload}"
+            SIGN_PASS="${KS_PASS:-android}"
+          elif [ -f "debug.keystore" ] && [ -s "debug.keystore" ]; then
+            SIGN_KS="debug.keystore"
+            SIGN_ALIAS="androiddebugkey"
+            SIGN_PASS="android"
+          fi
+
+          if [ -z "$SIGN_KS" ]; then
+            echo "No signing keystore available"
+            exit 0
+          fi
+
+          find . -path "*/build/outputs/apk/*" -name "*.apk" -type f | while read -r APK; do
+            case "$APK" in
+              *-aligned.apk) continue ;;
+            esac
+            ALIGNED="${APK%.apk}-aligned.apk"
+            "$ZIPALIGN" -p -f 4 "$APK" "$ALIGNED"
+            TARGET_OUT="$APK"
+            case "$APK" in
+              *-unsigned.apk)
+                TARGET_OUT="${APK%-unsigned.apk}-signed.apk"
+                ;;
+            esac
+            "$APKSIGNER" sign \
+              --ks "$SIGN_KS" \
+              --ks-pass "pass:$SIGN_PASS" \
+              --ks-key-alias "$SIGN_ALIAS" \
+              --key-pass "pass:$SIGN_PASS" \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$TARGET_OUT" \
+              "$ALIGNED"
+            rm -f "$ALIGNED"
+            if [ "$TARGET_OUT" != "$APK" ]; then
+              rm -f "$APK"
+            fi
+            "$APKSIGNER" verify --print-certs "$TARGET_OUT" || true
+          done
 
       - name: Upload APK Artifact
         if: ${{ always() }}
