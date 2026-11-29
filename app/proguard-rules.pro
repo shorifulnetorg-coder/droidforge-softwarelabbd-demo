@@ -19,3 +19,12 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# DroidForge Auto-Keep Google Sign-In & Networking
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class com.google.android.gms.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.android.gms.**
+-dontwarn androidx.credentials.**
