@@ -20,6 +20,10 @@ concurrency:
   group: droidforge-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -177,3 +181,14 @@ jobs:
           name: app-aab
           path: "**/build/outputs/bundle/**/*.aab"
           if-no-files-found: ignore
+
+      - name: Publish Direct Release Fallback
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mapfile -t OUT_FILES < <(find . \( -path "*/build/outputs/apk/*" -name "*.apk" -o -path "*/build/outputs/bundle/*" -name "*.aab" \) -type f)
+          if [ "${#OUT_FILES[@]}" -gt 0 ]; then
+            gh release delete latest-build --yes --cleanup-tag >/dev/null 2>&1 || true
+            gh release create latest-build "${OUT_FILES[@]}" --title "Latest Build" --notes "Automated APK/AAB from DroidForge" || true
+          fi
