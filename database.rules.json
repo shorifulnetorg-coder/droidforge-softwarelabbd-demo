@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      ".read": "auth != null && (auth.token.isAdmin === true || auth.token.email === 'shoriful.k.c@gmail.com')",
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['online', 'lastSeen'])"
+      }
+    },
+    "typing": {
+      "$chatId": {
+        "$uid": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "call_signaling": {
+      "$callId": {
+        ".read": "auth != null && (auth.token.isAdmin === true || auth.token.email === 'shoriful.k.c@gmail.com' || data.child('participants').child(auth.uid).val() === true)",
+        ".write": "auth != null && ((!data.exists() && newData.child('callerId').val() === auth.uid) || data.child('participants').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['callId', 'status'])"
+      }
+    },
+    "call_participants": {
+      "$callId": {
+        ".read": "auth != null && (auth.token.isAdmin === true || auth.token.email === 'shoriful.k.c@gmail.com' || data.child(auth.uid).exists())",
+        "$uid": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['joined', 'updatedAt'])"
+        }
+      }
+    }
+  }
+}
